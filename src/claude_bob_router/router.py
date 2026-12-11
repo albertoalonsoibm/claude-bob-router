@@ -57,6 +57,13 @@ class Settings:
     log_path: Path | None
     limits: dict = field(default_factory=lambda: dict(DEFAULT_LIMITS))
     limits_by_mode: dict = field(default_factory=dict)
+    # Qué modo de Bob usa cada regla. Por defecto, los slugs del catálogo de referencia.
+    docling_mode: str = "docling"
+    mcp_read_mode: str = "ask"
+    # Modos de implementación (R6): [(slug, [regex sobre la query normalizada])], en orden de prioridad.
+    specific_modes: list = field(default_factory=lambda: [(s, list(k)) for s, k in DEFAULT_SPECIFIC_MODES])
+    # Nombres de sistemas externos con MCP, además de los de serie (FileNet, CP4BA, legal hold, w3).
+    mcp_systems: list = field(default_factory=list)
 
     @property
     def delegate(self) -> Path:
@@ -76,9 +83,47 @@ class Settings:
         out.update(self.limits_by_mode.get(mode or "", {}))
         return out
 
+    def specific_patterns(self) -> list[tuple[str, re.Pattern]]:
+        return [(slug, rx(*kw)) for slug, kw in self.specific_modes]
+
+    def mcp_pattern(self) -> re.Pattern | None:
+        terms = sorted({norm(x).strip() for x in self.mcp_systems if str(x).strip()})
+        if not terms:
+            return None
+        return re.compile("|".join(rf"\b{re.escape(x)}\b" for x in terms))
+
+    def as_dict(self) -> dict:
+        return {"bridge_dir": str(self.bridge_dir),
+                "decisions_log": str(self.log_path) if self.log_path else None,
+                "limits": self.limits, "limits_by_mode": self.limits_by_mode,
+                "modes": {"docling": self.docling_mode, "mcp_read": self.mcp_read_mode,
+                          "specific": [{"slug": s, "keywords": k} for s, k in self.specific_modes]},
+                "mcp_systems": self.mcp_systems}
+
+
+def mcp_server_names(mcp_config: str | Path) -> list[str]:
+    """Nombres de los servidores de un mcp.json de Bob (u otro cliente MCP).
+
+    Solo lee las claves de `mcpServers`: nunca comandos, URLs, variables de entorno
+    ni credenciales. Quita sufijos habituales (-mcp-server, -mcp) para quedarse con
+    el nombre del sistema; los servidores desactivados se ignoran."""
+    data = json.loads(Path(mcp_config).expanduser().read_text())
+    servers = data.get("mcpServers", data) if isinstance(data, dict) else {}
+    names = []
+    for name, spec in servers.items():
+        if isinstance(spec, dict) and spec.get("disabled"):
+            continue
+        base = re.sub(r"(?i)([-_ ]?mcp([-_ ]?server)?)$", "", name)
+        base = re.sub(r"(?i)^mcp[-_ ]", "", base)
+        for cand in {name, base, base.replace("-", " ").replace("_", " ")}:
+            if cand and len(cand) >= 3:
+                names.append(cand)
+    return sorted(set(names))
+
 
 def load_settings(config_path: str | Path | None = None, bridge_dir: str | Path | None = None,
-                  log_path: str | Path | None = None) -> Settings:
+                  log_path: str | Path | None = None,
+                  bob_mcp_config: str | Path | None = None) -> Settings:
     """Precedencia: argumento > variable de entorno > archivo de configuración > defecto."""
     cfg_file = Path(config_path or os.environ.get(ENV_CONFIG) or DEFAULT_CONFIG).expanduser()
     cfg: dict = {}
@@ -90,8 +135,20 @@ def load_settings(config_path: str | Path | None = None, bridge_dir: str | Path 
     log = log_path or os.environ.get(ENV_LOG) or cfg.get("decisions_log") or DEFAULT_LOG
     limits = dict(DEFAULT_LIMITS)
     limits.update(cfg.get("limits", {}))
-    return Settings(Path(bdir).expanduser(), Path(log).expanduser() if log else None,
-                    limits, cfg.get("limits_by_mode", {}))
+    s = Settings(Path(bdir).expanduser(), Path(log).expanduser() if log else None,
+                 limits, cfg.get("limits_by_mode", {}))
+    modes = cfg.get("modes", {})
+    s.docling_mode = modes.get("docling", s.docling_mode)
+    s.mcp_read_mode = modes.get("mcp_read", s.mcp_read_mode)
+    if "specific" in modes:
+        s.specific_modes = [(m["slug"], list(m["keywords"])) for m in modes["specific"]]
+        for _, kw in s.specific_modes:   # falla pronto si una expresión no compila
+            rx(*kw)
+    s.mcp_systems = list(cfg.get("mcp_systems", []))
+    mcp_file = bob_mcp_config or cfg.get("bob_mcp_config")
+    if mcp_file:
+        s.mcp_systems = sorted(set(s.mcp_systems) | set(mcp_server_names(mcp_file)))
+    return s
 
 # El catálogo del bridge no lista los grupos de los modos de serie. Lo único que
 # el router necesita saber de ellos está verificado (CLAUDE.md): los tres traen
@@ -179,14 +236,14 @@ SIG = {
 
 # Modo específico por tipo de implementación. Orden = prioridad. Cada modo debe
 # existir en el catálogo y no traer `mcp`; si no, se descarta en tiempo de ejecución.
-SPECIFIC_MODES = [
-    ("dockerfile-generator", rx(r"dockerfile", r"contenedor", r"code engine", r"openshift")),
-    ("test-engineer", rx(r"\btests?\b", r"unittest", r"pytest", r"cobertura")),
-    ("debugger", rx(r"\bbug\w*", r"\berror\w*", r"\bfall\w*", r"traceback", r"excepcion",
-                    r"\bcorrig\w*", r"\barregl\w*", r"\bfix\w*")),
-    ("documentation-writer", rx(r"\bdocumenta\w*", r"\breadme\b", r"\bdocstrings?\b")),
-    ("api-designer", rx(r"\bapi\b", r"openapi", r"\bendpoint\w*")),
-    ("performance-optimizer", rx(r"rendimiento", r"performance", r"latencia", r"\blent\w*")),
+DEFAULT_SPECIFIC_MODES = [
+    ("dockerfile-generator", [r"dockerfile", r"contenedor", r"code engine", r"openshift"]),
+    ("test-engineer", [r"\btests?\b", r"unittest", r"pytest", r"cobertura"]),
+    ("debugger", [r"\bbug\w*", r"\berror\w*", r"\bfall\w*", r"traceback", r"excepcion",
+                  r"\bcorrig\w*", r"\barregl\w*", r"\bfix\w*"]),
+    ("documentation-writer", [r"\bdocumenta\w*", r"\breadme\b", r"\bdocstrings?\b"]),
+    ("api-designer", [r"\bapi\b", r"openapi", r"\bendpoint\w*"]),
+    ("performance-optimizer", [r"rendimiento", r"performance", r"latencia", r"\blent\w*"]),
 ]
 
 
@@ -267,6 +324,9 @@ def classify(query: str, repo: str | None, files: list[str], catalog: list[dict]
     settings = settings or load_settings()
     s = signals(query, files)
     q = norm(query)
+    extra_mcp = settings.mcp_pattern()
+    if extra_mcp and extra_mcp.search(q):
+        s.add("mcp_explicit")
     reglas: list[str] = []
     is_extraction = ("extract_verb" in s and ({"doc_noun", "doc_files"} & s)) or \
                     ("doc_files" in s and "extract_target" in s)
@@ -305,9 +365,13 @@ def classify(query: str, repo: str | None, files: list[str], catalog: list[dict]
     if "mcp_explicit" in s:
         if not repo:
             return claude("Consulta MCP sin repo: el bridge exige un repo Git limpio.", "R2_mcp_sin_repo")
-        entry = mode_entry(catalog, "ask")
+        read_mode = settings.mcp_read_mode
+        entry = mode_entry(catalog, read_mode)
         reglas.append("R2_mcp_lectura_explicito")
-        return Decision("bob", "ask", groups_of(entry) if entry else [],
+        if not entry:
+            return claude(f"Consulta MCP de lectura, pero el modo `{read_mode}` no está en el catálogo.",
+                          "R2_modo_lectura_ausente")
+        return Decision("bob", read_mode, groups_of(entry),
                         "La query exige MCP explícitamente (lectura). Modo `ask`: sin edit, pero con "
                         "`mcp`, que incluye herramientas que borran en sistemas reales. Objetivo limitado "
                         "a lecturas.", reglas, "alto", sorted(s),
@@ -319,9 +383,10 @@ def classify(query: str, repo: str | None, files: list[str], catalog: list[dict]
 
     # R5 Extracción de documentos -> Bob docling.
     if is_extraction:
-        entry = mode_entry(catalog, "docling")
+        doc_mode = settings.docling_mode
+        entry = mode_entry(catalog, doc_mode)
         if not entry:
-            return claude("Extracción de documentos, pero el modo `docling` no está en el catálogo.",
+            return claude(f"Extracción de documentos, pero el modo `{doc_mode}` no está en el catálogo.",
                           "R5_docling_ausente")
         g = groups_of(entry)
         reglas.append("R5_extraccion_docling")
@@ -334,7 +399,7 @@ def classify(query: str, repo: str | None, files: list[str], catalog: list[dict]
             avisos.append("Falta --repo: no se genera task JSON (el bridge exige un repo Git).")
         elif not registered_checks(repo, settings):
             avisos.append("Repo sin checks registrados: el encargo quedará completed_unverified.")
-        return Decision("bob", "docling", g,
+        return Decision("bob", doc_mode, g,
                         "Extraer texto/tablas de documentos: el modo `docling` empaqueta el know-how de "
                         "Docling y no trae `mcp`, así que no toca sistemas externos.",
                         reglas, "medio" if "execute" in g else "bajo", sorted(s), avisos)
@@ -344,7 +409,7 @@ def classify(query: str, repo: str | None, files: list[str], catalog: list[dict]
         if not repo:
             return claude("Implementación acotada, pero sin repo: el bridge necesita un repo Git limpio.",
                           "R6_sin_repo")
-        for slug, pat in SPECIFIC_MODES:
+        for slug, pat in settings.specific_patterns():
             if not pat.search(q):
                 continue
             entry = mode_entry(catalog, slug)
@@ -384,7 +449,7 @@ def build_task(decision: Decision, query: str, repo: str, files: list[str],
     task = {"repo": str(Path(repo).resolve()), "mode": decision.modo,
             **settings.limits_for(decision.modo), "checks": checks}
     rel = [str(Path(f)) for f in files]
-    if decision.modo == "docling":
+    if decision.modo == settings.docling_mode and "R5_extraccion_docling" in decision.reglas_aplicadas:
         task["objective"] = (
             f"{query.strip()}\n\nDocumentos de entrada: {', '.join(rel) if rel else 'los del repositorio'}. "
             "Usa Docling (ya instalado: comando `docling` y paquete Python). Para cada documento "
@@ -404,7 +469,7 @@ def build_task(decision: Decision, query: str, repo: str, files: list[str],
                               "archivos ajenos al objetivo. Resume qué cambiaste y cómo verificarlo.")
         task["context"] = (f"Encargo generado por el router Claude->Bob ({', '.join(decision.reglas_aplicadas)}). "
                            + (f"Archivos relevantes: {', '.join(rel)}." if rel else ""))
-    if decision.modo == "ask":
+    if "R2_mcp_lectura_explicito" in decision.reglas_aplicadas:
         task["acceptance"] = "Solo lecturas. No crees, modifiques ni borres nada en ningún sistema."
     return task
 
@@ -447,17 +512,26 @@ def route(query: str, repo: str | None = None, files: list[str] | None = None, *
 
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="bob-router", description="Router explícito Claude -> IBM Bob")
-    p.add_argument("query")
+    p.add_argument("query", nargs="?", help="Petición a clasificar")
     p.add_argument("--repo", help="Repositorio Git sobre el que trabajaría Bob")
     p.add_argument("--files", nargs="*", default=[], help="Archivos relevantes para la query")
     p.add_argument("--catalog-file", help="JSON de `delegate modes` ya capturado (sin bridge)")
     p.add_argument("--config", help=f"Archivo de configuración (por defecto {DEFAULT_CONFIG})")
     p.add_argument("--bridge-dir", help=f"Carpeta del bridge (o {ENV_BRIDGE_DIR})")
     p.add_argument("--log", help=f"Log de decisiones JSONL (o {ENV_LOG})")
+    p.add_argument("--bob-mcp-config", help="mcp.json de Bob: añade los nombres de sus servidores "
+                   "como sistemas MCP (solo nombres, nunca credenciales)")
+    p.add_argument("--show-config", action="store_true",
+                   help="Muestra la configuración efectiva (modos, sistemas MCP, topes) y sale")
     p.add_argument("--dry-run", action="store_true", help="No escribe el task JSON")
     p.add_argument("--no-log", action="store_true", help="No registra la decisión")
     a = p.parse_args(argv)
-    settings = load_settings(a.config, a.bridge_dir, a.log)
+    settings = load_settings(a.config, a.bridge_dir, a.log, a.bob_mcp_config)
+    if a.show_config:
+        print(json.dumps(settings.as_dict(), ensure_ascii=False, indent=2))
+        return 0
+    if not a.query:
+        p.error("falta la petición (o usa --show-config)")
     d = route(a.query, a.repo, a.files, catalog_file=a.catalog_file, settings=settings,
               write_task=not a.dry_run, log_path=None if a.no_log else settings.log_path)
     print(json.dumps(asdict(d), ensure_ascii=False, indent=2))

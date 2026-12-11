@@ -8,5 +8,19 @@
     "test-engineer": {"max_cost": 1.5},
     "documentation-writer": {"max_cost": 1.5},
     "ask": {"max_cost": 0.3}
-  }
+  },
+  "modes": {
+    "docling": "docling",
+    "mcp_read": "ask",
+    "specific": [
+      {"slug": "dockerfile-generator", "keywords": ["dockerfile", "contenedor", "code engine", "openshift"]},
+      {"slug": "test-engineer", "keywords": ["\\btests?\\b", "unittest", "pytest", "cobertura"]},
+      {"slug": "debugger", "keywords": ["\\bbug\\w*", "\\berror\\w*", "\\bfall\\w*", "traceback", "excepcion", "\\bcorrig\\w*", "\\barregl\\w*", "\\bfix\\w*"]},
+      {"slug": "documentation-writer", "keywords": ["\\bdocumenta\\w*", "\\breadme\\b", "\\bdocstrings?\\b"]},
+      {"slug": "api-designer", "keywords": ["\\bapi\\b", "openapi", "\\bendpoint\\w*"]},
+      {"slug": "performance-optimizer", "keywords": ["rendimiento", "performance", "latencia", "\\blent\\w*"]}
+    ]
+  },
+  "mcp_systems": ["Jira", "Salesforce"],
+  "bob_mcp_config": "~/.bob/settings/mcp.json"
 }

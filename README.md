@@ -23,7 +23,7 @@ decisión JSON {destino, modo, grupos, motivo, reglas_aplicadas, riesgo, senales
 
 ## Arranque rápido
 
-**1. Instalar.** El repo es privado: necesitas acceso como colaborador.
+**1. Instalar.**
 
 ```bash
 pipx install git+https://github.com/albertoalonsoibm/claude-bob-router.git
@@ -76,6 +76,8 @@ bob-router "Diseña la arquitectura de integración con FileNet" --dry-run --no-
 | `--config` | Archivo de configuración |
 | `--bridge-dir` | Carpeta del bridge |
 | `--log` | Log de decisiones (JSONL) |
+| `--bob-mcp-config` | `mcp.json` del que tomar los nombres de tus sistemas MCP |
+| `--show-config` | Muestra la configuración efectiva y sale |
 | `--dry-run` | No escribe el task JSON |
 | `--no-log` | No registra la decisión |
 
@@ -116,6 +118,8 @@ Precedencia: **opción de línea de comandos > variable de entorno > archivo de 
 | Log de decisiones | `--log` | `CLAUDE_BOB_ROUTER_LOG` | `decisions_log` | `~/.local/state/claude-bob-router/decisions.jsonl` |
 | Topes globales | — | — | `limits` | `max_turns` 25, `max_cost` 2, `timeout_seconds` 600 |
 | Topes por modo | — | — | `limits_by_mode` | ninguno |
+| Modos por regla | — | — | `modes` | ver [Adaptarlo a tu Bob](#adaptarlo-a-tu-bob) |
+| Sistemas MCP propios | `--bob-mcp-config` | — | `mcp_systems`, `bob_mcp_config` | ninguno |
 
 Del bridge se usan `<bridge>/delegate`, `<bridge>/tasks/` y `<bridge>/config.json` (solo lectura). Hay un ejemplo en [config.example.json](config.example.json).
 
@@ -135,6 +139,43 @@ Referencia medida con Bob Shell 2.0.7 en 19 encargos (pocas repeticiones; unidad
 | Cálculo con la respuesta en un archivo | 1,0 |
 | Bug, refactor, implementación pequeña, documentación, extracción docling | 1,5 |
 | Implementación con muchos tests en un repo real | > 2 (subir el techo del bridge) |
+
+## Adaptarlo a tu Bob
+
+El catálogo de modos se lee en vivo de tu Bob, pero el router necesita saber **qué modo usar en cada regla** y **qué sistemas tuyos se tocan por MCP**. Todo va en el archivo de configuración. Para ver la configuración efectiva, con los valores por defecto que puedes copiar como punto de partida:
+
+```bash
+bob-router --show-config
+```
+
+### Tus modos
+
+| Clave | Regla | Por defecto |
+|---|---|---|
+| `modes.docling` | R5, extracción de documentos | `docling` |
+| `modes.mcp_read` | R2b, consulta MCP de solo lectura | `ask` |
+| `modes.specific` | R6, implementación acotada: lista **ordenada** de `{slug, keywords}`; gana el primero cuyas palabras clave coincidan | `dockerfile-generator`, `test-engineer`, `debugger`, `documentation-writer`, `api-designer`, `performance-optimizer` |
+
+- **Las palabras clave son expresiones regulares** sobre la petición normalizada: en minúsculas y sin tildes. En JSON, la barra invertida va doble: `"\\btests?\\b"`.
+- **`modes.specific` sustituye la lista entera.** Para añadir un modo, copia la lista de `--show-config` y añade el tuyo en la posición que quieras.
+- **Una expresión que no compila** hace fallar la carga de la configuración, con el error.
+- **Si un modo no existe en tu catálogo, o trae `mcp`, o no trae `edit`**, el router lo descarta y la tarea se queda en Claude. Por eso, si tus modos se llaman distinto y no los configuras, todo acaba en `claude`.
+- **Para tus propios modos de Bob** (los de `~/.bob/settings/custom_modes.yaml`), comprueba en `delegate modes` que salen con los grupos que esperas.
+
+### Tus sistemas MCP
+
+Las reglas R2 y R2b reconocen de serie MCP, FileNet, CP4BA, legal hold, w3 y Content Platform, Manager o Cortex. Para que reconozcan los tuyos:
+
+- **`mcp_systems`:** lista de nombres tal como los dirías en una petición, por ejemplo `["Jira", "Salesforce"]`.
+- **`bob_mcp_config`**, o `--bob-mcp-config`: ruta a un `mcp.json`, por ejemplo el de Bob en `~/.bob/settings/mcp.json`.
+  - Añade los nombres de los servidores activos, sin sufijos como `-mcp-server`: `jira-mcp-server` queda como `jira`.
+  - **Solo lee los nombres.** Nunca lee comandos, URLs, variables de entorno ni credenciales, y los servidores desactivados se ignoran.
+
+Con eso, una petición como «Crea un ticket en Jira con este bug» se reconoce como escritura en un sistema externo: se queda en Claude con riesgo alto, en lugar de delegarse.
+
+### Tus rutas
+
+Ver [Configuración](#configuración): `bridge_dir`, `decisions_log` y las variables de entorno. Hay un ejemplo completo en [config.example.json](config.example.json).
 
 ## API key de Bob
 

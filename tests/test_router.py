@@ -171,5 +171,77 @@ class SettingsTests(unittest.TestCase):
             router.load_catalog(settings=s)
 
 
+class AdaptToYourBob(unittest.TestCase):
+    """Modos con otros nombres y sistemas MCP propios, desde la configuración."""
+
+    def setUp(self):
+        self.catalog = [dict(m) for m in CATALOG]
+        for m in self.catalog:
+            if m["slug"] == "docling":
+                m["slug"] = "doc-extractor"
+            if m["slug"] == "test-engineer":
+                m["slug"] = "qa-bot"
+
+    def test_renamed_modes(self):
+        default = router.Settings(bridge_dir=Path("/nonexistent"), log_path=None)
+        d = router.classify("Extrae las tablas de este PDF", FAKE_REPO, ["a.pdf"], self.catalog, default)
+        self.assertEqual(d.destino, "claude")   # sin configurar, el modo no existe
+        s = router.Settings(bridge_dir=Path("/nonexistent"), log_path=None, docling_mode="doc-extractor",
+                            specific_modes=[("qa-bot", [r"\btests?\b", r"pytest"])])
+        d = router.classify("Extrae las tablas de este PDF", FAKE_REPO, ["a.pdf"], self.catalog, s)
+        self.assertEqual((d.destino, d.modo), ("bob", "doc-extractor"))
+        d = router.classify("Añade tests unitarios para calc.py", FAKE_REPO, [], self.catalog, s)
+        self.assertEqual((d.destino, d.modo), ("bob", "qa-bot"))
+
+    def test_own_mcp_system_write_stays_in_claude(self):
+        q = "Crea un ticket en Jira con este bug"
+        default = router.Settings(bridge_dir=Path("/nonexistent"), log_path=None)
+        self.assertNotIn("mcp_explicit", router.classify(q, FAKE_REPO, [], CATALOG, default).senales)
+        s = router.Settings(bridge_dir=Path("/nonexistent"), log_path=None, mcp_systems=["Jira"])
+        d = router.classify(q, FAKE_REPO, [], CATALOG, s)
+        self.assertEqual((d.destino, d.riesgo), ("claude", "alto"))
+        self.assertIn("R2_mcp_escritura_no_delegable", d.reglas_aplicadas)
+
+    def test_mcp_names_from_bob_config_without_secrets(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            f = Path(tmp) / "mcp.json"
+            f.write_text(json.dumps({"mcpServers": {
+                "jira-mcp-server": {"command": "x", "env": {"JIRA_TOKEN": "secreto"}},
+                "postgres-mcp": {"command": "y"},
+                "old-thing": {"command": "z", "disabled": True}}}))
+            names = router.mcp_server_names(f)
+            self.assertIn("jira", names)
+            self.assertIn("postgres", names)
+            self.assertNotIn("old-thing", names)
+            self.assertFalse(any("secreto" in n or "TOKEN" in n for n in names))
+            cfg = Path(tmp) / "config.json"
+            cfg.write_text(json.dumps({"bob_mcp_config": str(f), "mcp_systems": ["Salesforce"]}))
+            s = router.load_settings(cfg)
+            self.assertIn("Salesforce", s.mcp_systems)
+            d = router.classify("Borra la tabla de clientes en postgres", FAKE_REPO, [], CATALOG, s)
+            self.assertEqual(d.destino, "claude")
+
+    def test_config_file_modes_and_bad_regex(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            cfg = Path(tmp) / "config.json"
+            cfg.write_text(json.dumps({"modes": {"docling": "doc-extractor",
+                                                 "specific": [{"slug": "qa-bot", "keywords": ["pytest"]}]}}))
+            s = router.load_settings(cfg)
+            self.assertEqual(s.docling_mode, "doc-extractor")
+            self.assertEqual(s.specific_modes, [("qa-bot", ["pytest"])])
+            cfg.write_text(json.dumps({"modes": {"specific": [{"slug": "x", "keywords": ["("]}]}}))
+            with self.assertRaises(Exception):
+                router.load_settings(cfg)
+
+    def test_show_config(self):
+        import contextlib, io
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            self.assertEqual(router.main(["--show-config"]), 0)
+        out = json.loads(buf.getvalue())
+        self.assertEqual(out["modes"]["docling"], "docling")
+        self.assertEqual(out["modes"]["specific"][0]["slug"], "dockerfile-generator")
+
+
 if __name__ == "__main__":
     unittest.main()
