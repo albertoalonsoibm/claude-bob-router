@@ -1,0 +1,10 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(bob-router:*)"
+    ]
+  },
+  "env": {
+    "CLAUDE_BOB_ROUTER_CONFIG": "~/.config/claude-bob-router/config.json"
+  }
+}

@@ -21,17 +21,42 @@ decisión JSON {destino, modo, grupos, motivo, reglas_aplicadas, riesgo, senales
 - **No lanza nada.** Genera el encargo y la orden; lanzarlo es decisión de quien lo usa.
 - **El bridge no está incluido.** Para generar encargos y leer el catálogo en vivo hace falta un bridge Claude → Bob con la interfaz `delegate` (`delegate modes`, `delegate run`) y un `config.json` con los checks por repo. Sin bridge, el router funciona igual con un catálogo capturado (`--catalog-file`).
 
-## Instalación
+## Arranque rápido
+
+**1. Instalar.** El repo es privado: necesitas acceso como colaborador.
 
 ```bash
-pip install -e .
+pipx install git+https://github.com/albertoalonsoibm/claude-bob-router.git
 ```
 
-O sin instalar, desde la raíz del repo:
+O en modo desarrollo:
 
 ```bash
-PYTHONPATH=src python3 -m claude_bob_router "tu query" --catalog-file tests/fixtures/modes.json --dry-run --no-log
+git clone https://github.com/albertoalonsoibm/claude-bob-router.git && cd claude-bob-router && pip install -e .
 ```
+
+**2. Probar sin bridge**, desde la carpeta del repo clonado, con el catálogo de modos de ejemplo:
+
+```bash
+bob-router "Extrae las tablas de este PDF" --files a.pdf --catalog-file tests/fixtures/modes.json --dry-run --no-log
+```
+
+Si responde `"destino": "bob"` y `"modo": "docling"`, el router funciona.
+
+**3. Conectarlo a Claude Code** (ver [Usarlo desde Claude Code](#usarlo-desde-claude-code)):
+
+```bash
+mkdir -p ~/.claude/skills && cp -r claude/skills/bob-router ~/.claude/skills/
+```
+
+**4. Para delegar de verdad**, además necesitas:
+- Bob Shell instalado (`bob --version`);
+- un bridge con la interfaz `delegate`, apuntado con `--bridge-dir` o `CLAUDE_BOB_BRIDGE_DIR`;
+- tu API key de Bob dada de alta en ese bridge (ver [API key de Bob](#api-key-de-bob)).
+
+Sin eso, el router decide igual, pero no puede leer el catálogo en vivo ni lanzar encargos.
+
+**5. Delegar:** el router devuelve en `lanzar` la orden exacta, `delegate run <encargo>.json`. Ejecutarla gasta presupuesto de Bob.
 
 ## Uso
 
@@ -64,6 +89,22 @@ d = classify("Añade tests a parse_amount", "/ruta/repo", [], catalog)
 print(d.destino, d.modo, d.reglas_aplicadas)
 ```
 
+## Usarlo desde Claude Code
+
+Instalar el comando no basta: Claude Code tiene que saber cuándo usarlo. La carpeta [claude/](claude) trae tres piezas:
+
+| Pieza | Para qué | Instalación |
+|---|---|---|
+| [Skill `bob-router`](claude/skills/bob-router/SKILL.md) | Claude la carga sola antes de delegar en Bob o al extraer documentos. Ejecuta el router, explica la decisión y **pide confirmación antes de lanzar** nada | `cp -r claude/skills/bob-router ~/.claude/skills/` (para todos tus proyectos) o en `.claude/skills/` de un proyecto |
+| [Comando `/route`](claude/commands/route.md) | Consulta manual: `/route Añade tests a parse_amount` | `cp claude/commands/route.md ~/.claude/commands/` o en `.claude/commands/` de un proyecto |
+| [Ajustes de ejemplo](claude/settings.example.json) | Permite ejecutar `bob-router` sin pedir permiso cada vez y fija la configuración del proyecto con `env` | Copia las claves a `.claude/settings.json` del proyecto o a `~/.claude/settings.json` |
+
+Otra opción es una línea en el `CLAUDE.md` global o del proyecto: «Antes de delegar en Bob, ejecuta `bob-router` y respeta su `destino`».
+
+**Configuración por proyecto.** La clave `env` de `.claude/settings.json` fija variables de entorno solo para ese proyecto. Por ejemplo, `CLAUDE_BOB_ROUTER_CONFIG` para otros topes, o `CLAUDE_BOB_ROUTER_LOG` para un log de decisiones separado.
+
+La lista de permisos solo debe incluir `bob-router`, nunca `delegate run`: lanzar un encargo gasta dinero y debe confirmarlo el usuario.
+
 ## Configuración
 
 Precedencia: **opción de línea de comandos > variable de entorno > archivo de configuración > valor por defecto**.
@@ -94,6 +135,36 @@ Referencia medida con Bob Shell 2.0.7 en 19 encargos (pocas repeticiones; unidad
 | Cálculo con la respuesta en un archivo | 1,0 |
 | Bug, refactor, implementación pequeña, documentación, extracción docling | 1,5 |
 | Implementación con muchos tests en un repo real | > 2 (subir el techo del bridge) |
+
+## API key de Bob
+
+**El router no usa ninguna clave.** Solo decide y escribe el encargo. La API key la necesita el bridge al lanzar `delegate run`, porque Bob Shell sin interfaz solo se autentica con ella: sin clave no hay delegación.
+
+**Conseguirla.** En [bob.ibm.com](https://bob.ibm.com), en la gestión de API keys de tu instancia. Hay dos tipos y los dos sirven para delegar:
+
+| Tipo | Alcance | Con Bob Shell |
+|---|---|---|
+| **General** (recomendada, con un solo equipo) | Usuario e instancia | Lee tu perfil: no pide licencia si el perfil es interno y permite avisar de presupuesto y caducidad. Si ves más de un equipo, exige `team_id` |
+| **Inference** | Un equipo, solo inferencia | No lee el perfil: hay que aceptar la licencia en cada máquina y no hay avisos. *No probada con una clave real* |
+
+**Darla de alta.** En el bridge de referencia (macOS), la clave vive en el Llavero, con el servicio `claude-bob-bridge` y la cuenta `BOB_API_KEY`. Con `-w` sin valor, `security` pide la clave por teclado, así que no queda en pantalla ni en el historial:
+
+```bash
+security add-generic-password -U -s claude-bob-bridge -a BOB_API_KEY -w
+```
+
+Comprobarla, sin que la clave aparezca nunca:
+
+```bash
+delegate doctor
+```
+
+Debe devolver `"status": "ok"` con `key_source: keychain`. Rotarla es repetir los dos pasos: `-U` sustituye la entrada.
+
+**Reglas:**
+- no pegues la clave en el chat de Claude ni en un repositorio;
+- Claude no debe leerla ni ponerla en un comando;
+- si `delegate run` sale con código 3 (`auth_failed`, `license_required` o `team_id_required`), lo arregla una persona: no se reintenta.
 
 ## Destinos y riesgo
 
