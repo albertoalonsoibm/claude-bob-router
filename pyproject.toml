@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "claude-bob-router"
+version = "0.1.0"
+description = "Router explícito y auditable que decide qué tareas delega Claude Code en IBM Bob"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.scripts]
+bob-router = "claude_bob_router.router:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]

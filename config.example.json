@@ -1,0 +1,12 @@
+{
+  "bridge_dir": "~/claude-bob-bridge",
+  "decisions_log": "~/.local/state/claude-bob-router/decisions.jsonl",
+  "limits": {"max_turns": 25, "max_cost": 2, "timeout_seconds": 600},
+  "limits_by_mode": {
+    "docling": {"max_cost": 1.5},
+    "debugger": {"max_cost": 1.5},
+    "test-engineer": {"max_cost": 1.5},
+    "documentation-writer": {"max_cost": 1.5},
+    "ask": {"max_cost": 0.3}
+  }
+}

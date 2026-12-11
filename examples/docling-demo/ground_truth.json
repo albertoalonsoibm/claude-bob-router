@@ -1,0 +1,135 @@
+{
+  "informe-trimestral.pdf": {
+    "texts": [
+      "Informe trimestral Q3 2026 — Lumen Ferrovial Demo",
+      "Este informe resume la actividad del tercer trimestre de una empresa ficticia creada para pruebas de extracción de documentos.",
+      "Los ingresos crecieron un 12 % respecto al trimestre anterior, impulsados por la línea de mantenimiento predictivo.",
+      "El margen operativo se mantuvo estable gracias a la renegociación de contratos de energía.",
+      "Próximos pasos: ampliar el piloto de sensores a dos depósitos adicionales antes de fin de año."
+    ],
+    "tables": [
+      [
+        [
+          "Línea de negocio",
+          "Q2 2026 (k€)",
+          "Q3 2026 (k€)",
+          "Variación"
+        ],
+        [
+          "Mantenimiento predictivo",
+          "1.240",
+          "1.515",
+          "+22,2 %"
+        ],
+        [
+          "Señalización",
+          "860",
+          "874",
+          "+1,6 %"
+        ],
+        [
+          "Consultoría",
+          "410",
+          "392",
+          "-4,4 %"
+        ],
+        [
+          "Total",
+          "2.510",
+          "2.781",
+          "+10,8 %"
+        ]
+      ]
+    ]
+  },
+  "inventario-almacen.docx": {
+    "texts": [
+      "Inventario de almacén — Depósito Norte",
+      "Recuento físico realizado el 30 de septiembre de 2026. Unidades en existencias y punto de pedido.",
+      "Las referencias GW-003 y CAB-220 están cerca del punto de pedido."
+    ],
+    "tables": [
+      [
+        [
+          "Código",
+          "Descripción",
+          "Unidades",
+          "Punto de pedido",
+          "Ubicación"
+        ],
+        [
+          "SEN-001",
+          "Sensor de vibración triaxial",
+          "148",
+          "50",
+          "A-01"
+        ],
+        [
+          "SEN-014",
+          "Sensor de temperatura de rodamiento",
+          "73",
+          "40",
+          "A-03"
+        ],
+        [
+          "CAB-220",
+          "Cable apantallado 4x0,5 mm (rollo 100 m)",
+          "12",
+          "10",
+          "B-07"
+        ],
+        [
+          "GW-003",
+          "Pasarela LoRaWAN exterior",
+          "9",
+          "6",
+          "C-02"
+        ],
+        [
+          "BAT-090",
+          "Batería de litio 3,6 V",
+          "410",
+          "200",
+          "A-05"
+        ]
+      ]
+    ]
+  },
+  "kickoff-proyecto.pptx": {
+    "texts": [
+      "Kick-off: piloto de mantenimiento predictivo",
+      "Cliente interno: Operaciones Norte",
+      "Duración: 12 semanas",
+      "Patrocinador: Dirección de Ingeniería",
+      "Objetivos",
+      "Reducir averías no planificadas un 15 %",
+      "Validar la telemetría en 40 bogies",
+      "Definir el modelo de alertas",
+      "Calendario"
+    ],
+    "tables": [
+      [
+        [
+          "Fase",
+          "Semanas",
+          "Entregable"
+        ],
+        [
+          "Instalación",
+          "1-3",
+          "Sensores montados"
+        ],
+        [
+          "Recogida de datos",
+          "4-9",
+          "Dataset etiquetado"
+        ],
+        [
+          "Evaluación",
+          "10-12",
+          "Informe de resultados"
+        ]
+      ]
+    ]
+  }
+}

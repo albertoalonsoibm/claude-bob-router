@@ -1,0 +1,22 @@
+[
+  {"id": 1, "query": "Extrae el texto y las tablas de los PDF de facturas a Markdown", "files": ["docs/factura-001.pdf"], "repo": true, "destino": "bob", "modo": "docling", "tipo": "claro"},
+  {"id": 2, "query": "Convierte estas presentaciones a markdown", "files": ["slides/q3.pptx", "slides/q4.pptx"], "repo": true, "destino": "bob", "modo": "docling", "tipo": "claro"},
+  {"id": 3, "query": "Saca las tablas del informe trimestral", "files": ["informe.docx"], "repo": true, "destino": "bob", "modo": "docling", "tipo": "frontera: sin verbo 'extraer', solo archivo + tablas"},
+  {"id": 4, "query": "Diseña la arquitectura de integración entre Orchestrate y FileNet para un cliente bancario", "files": [], "repo": true, "destino": "claude", "modo": null, "tipo": "claro"},
+  {"id": 5, "query": "Extrae las tablas de los PDF y diseña la arquitectura del pipeline RAG que las indexe", "files": ["a.pdf"], "repo": true, "destino": "claude", "modo": null, "tipo": "frontera: extracción + arquitectura, gana la complejidad"},
+  {"id": 6, "query": "Corrige el bug de parse_amount en parsers/merchant.py: con '1.234,56' debe devolver 1234.56; añade un test que lo reproduzca", "files": [], "repo": true, "destino": "bob", "modo": "test-engineer", "tipo": "claro: implementación acotada con test"},
+  {"id": 7, "query": "Arregla el error de importación en app/main.py que hace fallar el arranque", "files": [], "repo": true, "destino": "bob", "modo": "debugger", "tipo": "claro"},
+  {"id": 8, "query": "Genera un Dockerfile para desplegar el backend en Code Engine", "files": [], "repo": true, "destino": "bob", "modo": "dockerfile-generator", "tipo": "claro"},
+  {"id": 9, "query": "Moderniza la aplicación de Java 8 en WebSphere a Liberty con Java 17", "files": [], "repo": true, "destino": "bob-ide", "modo": null, "tipo": "claro: Premium Java Modernization"},
+  {"id": 10, "query": "Analiza el programa COBOL de nóminas y explícame qué hace el JCL", "files": [], "repo": true, "destino": "bob-ide", "modo": null, "tipo": "claro: Premium Z"},
+  {"id": 11, "query": "Extrae el texto del manual en PDF de COBOL para indexarlo", "files": ["manual-cobol.pdf"], "repo": true, "destino": "bob", "modo": "docling", "tipo": "frontera: menciona COBOL pero es extracción de documento"},
+  {"id": 12, "query": "Usa el MCP de FileNet para listar los documentos de la carpeta Contratos", "files": [], "repo": true, "destino": "bob", "modo": "ask", "tipo": "frontera: MCP exigido explícitamente, solo lectura (riesgo alto)"},
+  {"id": 13, "query": "Borra las versiones antiguas de los documentos en FileNet", "files": [], "repo": true, "destino": "claude", "modo": null, "tipo": "frontera: escritura en sistema real vía MCP"},
+  {"id": 14, "query": "¿Qué diferencia hay entre un worktree y una rama?", "files": [], "repo": false, "destino": "claude", "modo": null, "tipo": "claro: duda"},
+  {"id": 15, "query": "Mejora el código del proyecto", "files": [], "repo": true, "destino": "claude", "modo": null, "tipo": "frontera: ambigua"},
+  {"id": 16, "query": "Implementa la función slugify en utils/text.py", "files": [], "repo": true, "destino": "claude", "modo": null, "tipo": "frontera: acotada pero ningún modo específico sin mcp encaja (agent trae mcp)"},
+  {"id": 17, "query": "Extrae el texto de los PDF de la carpeta docs", "files": [], "repo": false, "destino": "bob", "modo": "docling", "tipo": "frontera: extracción sin repo (decisión bob, sin task JSON)"},
+  {"id": 18, "query": "Pasa un escaneo de vulnerabilidades DevSecOps al repositorio", "files": [], "repo": true, "destino": "bob-ide", "modo": null, "tipo": "claro: Premium DevSecOps"},
+  {"id": 19, "query": "Corrige la errata en el título del README", "files": [], "repo": true, "destino": "claude", "modo": null, "tipo": "frontera: edición trivial"},
+  {"id": 20, "query": "Compara qué es mejor para el RAG, Docling o Unstructured, y decide", "files": [], "repo": false, "destino": "claude", "modo": null, "tipo": "frontera: menciona Docling pero es decisión"}
+]

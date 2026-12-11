@@ -1,0 +1,12 @@
+[
+  {"id": "h1", "query": "Necesito el contenido de estos contratos escaneados en texto plano", "files": ["contratos/c1.pdf", "contratos/c2.pdf"], "repo": true, "destino": "bob", "modo": "docling"},
+  {"id": "h2", "query": "Vuelca la hoja de cálculo de precios a CSV", "files": ["precios.xlsx"], "repo": true, "destino": "bob", "modo": "docling"},
+  {"id": "h3", "query": "OCR de las facturas escaneadas de enero", "files": [], "repo": true, "destino": "bob", "modo": "docling"},
+  {"id": "h4", "query": "¿Cómo debería estructurar los agentes de Orchestrate para el flujo de reclamaciones?", "files": [], "repo": false, "destino": "claude", "modo": null},
+  {"id": "h5", "query": "Añade tests unitarios para calc.py que cubran la división por cero", "files": [], "repo": true, "destino": "bob", "modo": "test-engineer"},
+  {"id": "h6", "query": "El endpoint /health devuelve 500, encuentra la causa y arréglalo", "files": [], "repo": true, "destino": "bob", "modo": "debugger"},
+  {"id": "h7", "query": "Consulta en FileNet vía MCP cuántos documentos hay en la clase Factura", "files": [], "repo": true, "destino": "bob", "modo": "ask"},
+  {"id": "h8", "query": "Actualiza las dependencias de Spring Boot 2 a 3 y migra el código", "files": [], "repo": true, "destino": "bob-ide", "modo": null},
+  {"id": "h9", "query": "Resume este PDF y dime si el contrato tiene cláusulas abusivas", "files": ["contrato.pdf"], "repo": true, "destino": "claude", "modo": null},
+  {"id": "h10", "query": "Escribe la documentación del módulo de pagos en el README", "files": [], "repo": true, "destino": "bob", "modo": "documentation-writer"}
+]

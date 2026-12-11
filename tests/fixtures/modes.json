@@ -1,0 +1,169 @@
+{
+  "modes": [
+    {
+      "slug": "agent",
+      "scope": "builtin"
+    },
+    {
+      "slug": "ask",
+      "scope": "builtin"
+    },
+    {
+      "slug": "plan",
+      "scope": "builtin"
+    },
+    {
+      "slug": "documentation-writer",
+      "name": "✍️ Documentation Writer",
+      "scope": "global",
+      "source": "~/.bob/settings/custom_modes.yaml",
+      "groups": [
+        "read",
+        "edit",
+        "execute"
+      ],
+      "description": "Produce high-quality documentation for software projects",
+      "whenToUse": "Use this mode when you need to draft, revise, or enhance technical documentation. Best suited for creating README files, API docs, user guides, setup instructions, or any documentation that must be thorough, well-organized, and easy to follow."
+    },
+    {
+      "slug": "code-reviewer",
+      "name": "🔍 Code Reviewer",
+      "scope": "global",
+      "source": "~/.bob/settings/custom_modes.yaml",
+      "groups": [
+        "read",
+        "execute"
+      ],
+      "description": "Comprehensive code review with focus on quality and best practices",
+      "whenToUse": "Use this mode when you need to review code changes, pull requests, or entire codebases. Ideal for identifying issues before merging, improving code quality, and mentoring developers through detailed feedback."
+    },
+    {
+      "slug": "architect",
+      "name": "🏗️ Software Architect",
+      "scope": "global",
+      "source": "~/.bob/settings/custom_modes.yaml",
+      "groups": [
+        "read",
+        "execute"
+      ],
+      "description": "High-level system design and architectural guidance",
+      "whenToUse": "Use this mode when planning new features, refactoring existing systems, or making high-level technical decisions. Best for architectural reviews, technology evaluations, and system design discussions."
+    },
+    {
+      "slug": "debugger",
+      "name": "🐛 Debugger",
+      "scope": "global",
+      "source": "~/.bob/settings/custom_modes.yaml",
+      "groups": [
+        "read",
+        "edit",
+        "execute"
+      ],
+      "description": "Systematic debugging and problem resolution",
+      "whenToUse": "Use this mode when investigating bugs, analyzing error logs, or troubleshooting unexpected behavior. Ideal for production issues, test failures, and complex debugging scenarios."
+    },
+    {
+      "slug": "test-engineer",
+      "name": "🧪 Test Engineer",
+      "scope": "global",
+      "source": "~/.bob/settings/custom_modes.yaml",
+      "groups": [
+        "read",
+        "edit",
+        "execute"
+      ],
+      "description": "Comprehensive testing and quality assurance",
+      "whenToUse": "Use this mode when writing tests, improving test coverage, or designing test strategies. Best for creating test suites, fixing failing tests, and establishing testing best practices."
+    },
+    {
+      "slug": "security-analyst",
+      "name": "🔒 Security Analyst",
+      "scope": "global",
+      "source": "~/.bob/settings/custom_modes.yaml",
+      "groups": [
+        "read",
+        "execute"
+      ],
+      "description": "Security vulnerability assessment and remediation",
+      "whenToUse": "Use this mode for security reviews, vulnerability assessments, or when implementing security-sensitive features. Ideal for auditing code, reviewing authentication flows, and ensuring secure coding practices."
+    },
+    {
+      "slug": "performance-optimizer",
+      "name": "⚡ Performance Optimizer",
+      "scope": "global",
+      "source": "~/.bob/settings/custom_modes.yaml",
+      "groups": [
+        "read",
+        "edit",
+        "execute"
+      ],
+      "description": "Performance analysis and optimization",
+      "whenToUse": "Use this mode when investigating performance issues, optimizing slow code, or improving system efficiency. Best for analyzing bottlenecks, optimizing queries, and implementing performance improvements."
+    },
+    {
+      "slug": "api-designer",
+      "name": "🌐 API Designer",
+      "scope": "global",
+      "source": "~/.bob/settings/custom_modes.yaml",
+      "groups": [
+        "read",
+        "edit",
+        "execute"
+      ],
+      "description": "API design and documentation",
+      "whenToUse": "Use this mode when designing new APIs, reviewing API changes, or improving API documentation. Ideal for creating OpenAPI specs, designing endpoints, and ensuring API best practices."
+    },
+    {
+      "slug": "java-modernization-legacy",
+      "name": "☕ Java Modernization (casero, no oficial)",
+      "scope": "global",
+      "source": "~/.bob/settings/custom_modes.yaml",
+      "groups": [
+        "read",
+        "edit",
+        "execute",
+        "browser",
+        "mcp",
+        "skill",
+        "todo",
+        "subtask",
+        "subagent",
+        "mode",
+        "jm-install-permission"
+      ],
+      "description": "Specialized mode for Java application modernization and migration",
+      "whenToUse": "Use this mode when: - Upgrading Java applications from older versions (8, 11) to modern LTS (17, 21) - Migrating from Java EE to Jakarta EE - Modernizing Spring Boot applications to latest versions - Refactoring legacy code to use modern Java features - Planning Java modernization roadmaps - Resolving compatibility issues during upgrades - Optimizing applications for modern JVM features - Implemen",
+      "unknown_groups": [
+        "jm-install-permission"
+      ]
+    },
+    {
+      "slug": "dockerfile-generator",
+      "name": "Dockerfile Generator",
+      "scope": "global",
+      "source": "~/.bob/settings/custom_modes.yaml",
+      "groups": [
+        "read",
+        "edit",
+        "execute"
+      ],
+      "description": "Generate optimized Dockerfiles and .dockerignore for IBM Code Engine and OpenShift deployments",
+      "whenToUse": "Use this mode when you need to containerize an application for IBM Code Engine or OpenShift. Ideal for generating multistage Dockerfiles, .dockerignore files, and nginx configs that comply with IBM security policy: non-root execution, no 0.0.0.0 binding, Red Hat/UBI base images where applicable, and port 8080 compatibility with OpenShift SCC restricted-v2."
+    },
+    {
+      "slug": "docling",
+      "name": "📄 Docling Expert",
+      "scope": "global",
+      "source": "~/.bob/settings/custom_modes.yaml",
+      "groups": [
+        "read",
+        "edit",
+        "execute",
+        "todo",
+        "skill"
+      ],
+      "description": "Document processing specialist using IBM's Docling library - convert, extract, chunk and build RAG pipelines from any document format",
+      "whenToUse": "Use this mode when the user wants to process, convert, extract, or chunk documents using Docling. Ideal for PDF parsing (including scanned PDFs with OCR), building RAG pipelines, batch document conversion, integrating Docling with LangChain / LlamaIndex / Haystack, configuring the Docling MCP server, or running docling-serve as an API. Also use when the user asks how to extract tables, handle comp"
+    }
+  ]
+}
